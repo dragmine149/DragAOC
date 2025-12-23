@@ -1,7 +1,8 @@
-use std::{collections::HashMap, usize};
+use std::{collections::HashMap, fmt::Debug, usize};
 
 use aoc_runner_derive::{aoc, aoc_generator};
 use itertools::Itertools;
+use num::integer::lcm;
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use regex::Regex;
 
@@ -10,6 +11,131 @@ pub struct Machine {
     light_diagram: u16,
     button_wirings: Vec<u16>,
     joltage: Vec<u16>,
+}
+
+/// @see https://www.reddit.com/r/adventofcode/comments/1pp98cr/2025_day_10_part_2_solution_without_using_a_3rd/
+pub struct Matrix(Vec<Vec<isize>>, Vec<isize>);
+impl Matrix {
+    fn new_for_simultaneous(buttons: &[Vec<u16>], goal: &[u16]) -> Self {
+        let size = buttons.len();
+        let mut matrix = vec![vec![0_isize; size]; size];
+        buttons.iter().enumerate().for_each(|(pos, btn)| {
+            btn.iter().for_each(|idx| {
+                matrix[*idx as usize][pos] += 1;
+            })
+        });
+        Self(matrix, goal.iter().map(|g| *g as isize).collect_vec())
+    }
+
+    fn swap_rows(&mut self, row_a: usize, row_b: usize) {
+        if row_a == row_b {
+            return;
+        }
+        self.0.swap(row_a, row_b);
+        self.1.swap(row_a, row_b);
+    }
+
+    fn scale_rows(&mut self, row: usize, scale: isize) {
+        self.0[row].iter_mut().for_each(|item| *item *= scale);
+        self.1[row] *= scale;
+    }
+
+    // [add_rows] and [sub_rows] provided by gemini 3 flash
+    // ik it's kinda cheating for aoc, but in a way this whole p2 is just a learning experience for me so...
+
+    fn add_rows(&mut self, row_a: usize, row_b: usize) {
+        if row_a == row_b {
+            self.scale_rows(row_a, 2);
+            return;
+        }
+
+        // We borrow the whole matrix as slices to access two rows mutably
+        let (start, end) = if row_a < row_b {
+            let (s, e) = self.0.split_at_mut(row_b);
+            (&mut s[row_a], &e[0])
+        } else {
+            let (s, e) = self.0.split_at_mut(row_a);
+            (&mut e[0], &s[row_b])
+        };
+
+        start.iter_mut().zip(end.iter()).for_each(|(a, b)| *a += b);
+        self.1[row_a] += self.1[row_b];
+    }
+
+    fn sub_rows(&mut self, row_a: usize, row_b: usize) {
+        if row_a == row_b {
+            self.0[row_a].iter_mut().for_each(|item| *item = 0);
+            return;
+        }
+
+        let (target_row, source_row) = if row_a < row_b {
+            let (s, e) = self.0.split_at_mut(row_b);
+            (&mut s[row_a], &e[0])
+        } else {
+            let (s, e) = self.0.split_at_mut(row_a);
+            (&mut e[0], &s[row_b])
+        };
+
+        target_row
+            .iter_mut()
+            .zip(source_row.iter())
+            .for_each(|(a, b)| *a -= b);
+        self.1[row_a] -= self.1[row_b];
+    }
+
+    fn special_matrix(&mut self) {
+        for index in 0..(self.0.len() - 1) {
+            println!("{:?}:\n{:#?}", index, self);
+            let mut next = index;
+
+            // check our current position to see if it's 0.
+            if self.0[index][index] == 0 {
+                // then find the next not 0 under it.
+                // next should be a value, if it's not then the matrix was probably generated incorrectly.
+                next = self
+                    .0
+                    .iter()
+                    .skip(index)
+                    .position(|row| row[index] != 0)
+                    .expect(&format!("Expected to find a non-zero after {:?}", index))
+                    + index;
+                println!("find: {:?}", next);
+                self.swap_rows(index, next);
+            }
+
+            // then we sub rows
+            for after in (next + 1)..self.0.len() {
+                // only if non zero in said column.
+                // println!("{:?}", self.0[after]);
+                if self.0[after][index] != 0 {
+                    if self.0[index][index] != self.0[after][index] {
+                        let lcm = lcm(self.0[index][index], self.0[after][index]);
+                        self.scale_rows(index, lcm);
+                        self.scale_rows(after, lcm);
+                    }
+
+                    self.sub_rows(after, index);
+                }
+            }
+
+            if self.0[index][index] < 0 {
+                self.scale_rows(index, -1);
+            }
+        }
+    }
+}
+
+impl Debug for Matrix {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if f.alternate() {
+            for (p, l) in self.0.iter().enumerate() {
+                writeln!(f, "{:?}) | {:?} {:3?} |", p, l, self.1[p])?;
+            }
+            Ok(())
+        } else {
+            write!(f, "Matrix({:?}, {:?})", self.0, self.1)
+        }
+    }
 }
 
 fn turn_all_off(
@@ -108,6 +234,22 @@ fn joltage_levels(
     *min
 }
 
+fn simultaneous_jolts(goal: &[u16], buttons: &[Vec<u16>]) -> usize {
+    if goal.len() != buttons.len() {
+        return u32::MAX as usize;
+    }
+    println!("{:?}", goal);
+    println!("{:?}", buttons);
+
+    let mut matrix = Matrix::new_for_simultaneous(buttons, goal);
+    println!("{:?}", matrix);
+    matrix.special_matrix();
+
+    println!("{:#?}", matrix);
+
+    0
+}
+
 #[aoc_generator(day10)]
 fn parse(input: &str) -> Vec<Machine> {
     // one regex to capture all the outside one-group only stuff
@@ -197,22 +339,24 @@ fn part2(input: &[Machine]) -> usize {
                 .iter()
                 .map(|byte| byte_to_pos(byte))
                 .collect_vec();
-            // buttons.sort_by(|a, b| a.len().cmp(&b.len()));
-            let mut cache = HashMap::<Vec<u16>, u16>::new();
-            let mut min = u16::MAX;
 
-            let res = joltage_levels(
-                vec![0; buttons.len()],
-                &i.joltage,
-                &buttons,
-                &(i.joltage.iter().max().unwrap()),
-                &mut cache,
-                0,
-                &mut min,
-            );
-            println!("{:?} -> {:?}", i, res);
-            // println!("{:?}", cache);
-            res as usize
+            simultaneous_jolts(&i.joltage, &buttons)
+            // buttons.sort_by(|a, b| a.len().cmp(&b.len()));
+            // let mut cache = HashMap::<Vec<u16>, u16>::new();
+            // let mut min = u16::MAX;
+
+            // let res = joltage_levels(
+            //     vec![0; buttons.len()],
+            //     &i.joltage,
+            //     &buttons,
+            //     &(i.joltage.iter().max().unwrap()),
+            //     &mut cache,
+            //     0,
+            //     &mut min,
+            // );
+            // println!("{:?} -> {:?}", i, res);
+            // // println!("{:?}", cache);
+            // res as usize
         })
         .sum()
 }
@@ -229,6 +373,9 @@ mod tests {
     /// @see https://www.reddit.com/r/adventofcode/comments/1pjee70/2025_day_10_part_2_another_test_case/
     const COMMUNITY_1: &str = "[#.#####] (2,3,4,6) (2,5) (1,3,4,5,6) (1,2,5,6) (0,5,6) (0,1,2,3,4,6) (1,2,3,5,6) (1,3,4,6) (0,2,3,4,5,6) {23,42,62,53,35,62,74}";
 
+    /// @see https://www.reddit.com/r/adventofcode/comments/1pp98cr/2025_day_10_part_2_solution_without_using_a_3rd/
+    const TUTORIAL_1: &str = "[#.#.] (2,3) (1,3) (1,2,3) (0,3) {3,23,16,30}";
+
     #[test]
     fn part1_example() {
         assert_eq!(part1(&parse(EXAMPLE_1)), 7);
@@ -242,5 +389,10 @@ mod tests {
     #[test]
     fn part2_community_1() {
         assert_eq!(part2(&parse(COMMUNITY_1)), 74);
+    }
+
+    #[test]
+    fn part2_tutorial_1() {
+        assert_eq!(part2(&parse(TUTORIAL_1)), 30);
     }
 }
