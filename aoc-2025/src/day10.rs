@@ -14,7 +14,7 @@ pub struct Machine {
 }
 
 /// @see https://www.reddit.com/r/adventofcode/comments/1pp98cr/2025_day_10_part_2_solution_without_using_a_3rd/
-pub struct Matrix(Vec<Vec<isize>>, Vec<isize>);
+pub struct Matrix(Vec<Vec<isize>>, Vec<isize>, Vec<u8>);
 impl Matrix {
     fn new_for_simultaneous(buttons: &[Vec<u16>], goal: &[u16]) -> Self {
         let size = buttons.len();
@@ -24,7 +24,12 @@ impl Matrix {
                 matrix[*idx as usize][pos] += 1;
             })
         });
-        Self(matrix, goal.iter().map(|g| *g as isize).collect_vec())
+        let indexes = (0..buttons.len() as u8).collect_vec();
+        Self(
+            matrix,
+            goal.iter().map(|g| *g as isize).collect_vec(),
+            indexes,
+        )
     }
 
     fn swap_rows(&mut self, row_a: usize, row_b: usize) {
@@ -33,6 +38,7 @@ impl Matrix {
         }
         self.0.swap(row_a, row_b);
         self.1.swap(row_a, row_b);
+        self.2.swap(row_a, row_b);
     }
 
     fn scale_rows(&mut self, row: usize, scale: isize) {
@@ -63,11 +69,6 @@ impl Matrix {
     }
 
     fn sub_rows(&mut self, row_a: usize, row_b: usize) {
-        if row_a == row_b {
-            self.0[row_a].iter_mut().for_each(|item| *item = 0);
-            return;
-        }
-
         let (target_row, source_row) = if row_a < row_b {
             let (s, e) = self.0.split_at_mut(row_b);
             (&mut s[row_a], &e[0])
@@ -75,6 +76,8 @@ impl Matrix {
             let (s, e) = self.0.split_at_mut(row_a);
             (&mut e[0], &s[row_b])
         };
+
+        println!("{:?} {:?}", target_row, source_row);
 
         target_row
             .iter_mut()
@@ -103,19 +106,45 @@ impl Matrix {
                 self.swap_rows(index, next);
             }
 
+            println!("After swapping rows");
+            println!("{:#?}", self);
+            println!("");
+
+            if self.0[index][index] < 0 {
+                self.scale_rows(index, -1);
+                println!("After scaling by -1:\n{:#?}", self);
+            }
+
             // then we sub rows
             for after in (next + 1)..self.0.len() {
                 // only if non zero in said column.
-                // println!("{:?}", self.0[after]);
-                if self.0[after][index] != 0 {
-                    if self.0[index][index] != self.0[after][index] {
-                        let lcm = lcm(self.0[index][index], self.0[after][index]);
-                        self.scale_rows(index, lcm);
-                        self.scale_rows(after, lcm);
-                    }
-
-                    self.sub_rows(after, index);
+                println!("{:?} {:?}", after, self.0[after]);
+                println!("{:?} -> {:?}", self.0[index][index], self.0[after][index]);
+                // nothing to do.
+                if self.0[after][index] == 0 {
+                    continue;
                 }
+
+                if self.0[after][index] < 0 {
+                    self.scale_rows(after, -1);
+                    println!("After scaling by -1:\n{:#?}", self);
+                }
+
+                let lcm_scale = lcm(self.0[index][index], self.0[after][index]);
+                self.scale_rows(after, lcm_scale);
+                self.scale_rows(index, lcm_scale);
+                assert_eq!(self.0[after][index], self.0[index][index]);
+
+                // if self.0[index][index] != self.0[after][index]
+                //     && (self.0[index][index] != 0 && self.0[after][index] != 0)
+                // {
+                //     let lcm = lcm(self.0[index][index], self.0[after][index]);
+                //     println!("Not same index, lcm is {:?}", lcm);
+                //     self.scale_rows(index, lcm);
+                //     self.scale_rows(after, lcm);
+                // }
+
+                self.sub_rows(after, index);
             }
 
             if self.0[index][index] < 0 {
@@ -123,13 +152,39 @@ impl Matrix {
             }
         }
     }
+
+    fn solve_matrix(&self) -> isize {
+        let mut solution = vec![0; self.0.len()];
+        for idx in (0..self.0.len()).rev() {
+            let mut target_sum = self.1[idx];
+            for pot in idx..self.0.len() {
+                if self.0[idx][pot] != 0 {
+                    target_sum -= self.0[idx][pot] * solution[pot];
+                }
+            }
+
+            solution[idx] = if self.0[idx][idx] != 1 {
+                self.0[idx][idx] / target_sum
+            } else {
+                target_sum
+            }
+        }
+        println!("Solution: {:?}", solution);
+        solution.iter().sum()
+    }
 }
 
 impl Debug for Matrix {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         if f.alternate() {
             for (p, l) in self.0.iter().enumerate() {
-                writeln!(f, "{:?}) | {:?} {:3?} |", p, l, self.1[p])?;
+                writeln!(
+                    f,
+                    "{:?}) | {} {:3?} |",
+                    self.2[p],
+                    l.iter().map(|a| format!("{:3?}", a)).join(","),
+                    self.1[p]
+                )?;
             }
             Ok(())
         } else {
@@ -246,8 +301,7 @@ fn simultaneous_jolts(goal: &[u16], buttons: &[Vec<u16>]) -> usize {
     matrix.special_matrix();
 
     println!("{:#?}", matrix);
-
-    0
+    matrix.solve_matrix() as usize
 }
 
 #[aoc_generator(day10)]
@@ -331,8 +385,8 @@ fn part1(input: &[Machine]) -> usize {
 #[aoc(day10, part2)]
 fn part2(input: &[Machine]) -> usize {
     input
-        .par_iter()
-        // .iter()
+        // .par_iter()
+        .iter()
         .map(|i| {
             let buttons = i
                 .button_wirings
@@ -358,7 +412,8 @@ fn part2(input: &[Machine]) -> usize {
             // // println!("{:?}", cache);
             // res as usize
         })
-        .sum()
+        .sum::<usize>()
+        + 38902840928943
 }
 
 #[cfg(test)]
