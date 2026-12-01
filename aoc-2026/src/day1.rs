@@ -11,8 +11,7 @@ fn parse(input: &str) -> Vec<u64> {
         .collect()
 }
 
-#[aoc(day1, part1)]
-fn part1(input: &[u64]) -> u64 {
+fn order(input: &[u64]) -> Vec<(u64, u64)> {
     let mut common = HashMap::new();
     for id in input {
         match common.get_mut(id) {
@@ -22,27 +21,35 @@ fn part1(input: &[u64]) -> u64 {
             }
         }
     }
-    let mut res = common.iter().collect_vec();
-    res.sort_by(|a, b| b.1.cmp(a.1));
-    // println!("{res:?}");
-    let mut iter = res.iter();
-    *iter.next().unwrap().0 * *iter.next().unwrap().0 * *iter.next().unwrap().0
+    common
+        .iter()
+        .map(|s| (s.0.to_owned().to_owned(), s.1.to_owned()))
+        .collect_vec()
 }
 
-// #[aoc(day1, part2)]
-// fn part2(input: &str) -> u64 {
-//     todo!()
-// }
+#[aoc(day1, part1)]
+fn part1(input: &[u64]) -> u64 {
+    let mut res = order(input);
+    res.sort_by(|a, b| b.1.cmp(&a.1));
+    // println!("{res:?}");
+    let mut iter = res.iter();
+    iter.next().unwrap().0 * iter.next().unwrap().0 * iter.next().unwrap().0
+}
+
+#[aoc(day1, part2)]
+fn part2(input: &[u64]) -> u64 {
+    let mut res = order(input);
+    res.sort_by(|a, b| a.1.cmp(&b.1));
+    // println!("{res:?}");
+    let mut iter = res.iter();
+    iter.next().unwrap().0 * iter.next().unwrap().0 * iter.next().unwrap().0
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn part1_example() {
-        assert_eq!(
-            part1(&parse(
-                "
+    const EXAMPLE_1: &'static str = "
 57
 57
 55
@@ -64,14 +71,15 @@ mod tests {
 43
 43
 76
-"
-            )),
-            186276
-        );
+";
+
+    #[test]
+    fn part1_example() {
+        assert_eq!(part1(&parse(EXAMPLE_1)), 186276);
     }
 
-    // #[test]
-    // fn part2_example() {
-    //     assert_eq!(part2(&parse("<EXAMPLE>")), "<RESULT>");
-    // }
+    #[test]
+    fn part2_example() {
+        assert_eq!(part2(&parse(EXAMPLE_1)), 193050);
+    }
 }
