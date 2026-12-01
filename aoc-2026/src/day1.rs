@@ -30,7 +30,7 @@ fn order(input: &[u64]) -> Vec<(u64, u64)> {
 #[aoc(day1, part1)]
 fn part1(input: &[u64]) -> u64 {
     let mut res = order(input);
-    res.sort_by(|a, b| b.1.cmp(&a.1));
+    res.sort_by_key(|a| std::cmp::Reverse(a.1));
     // println!("{res:?}");
     let mut iter = res.iter();
     iter.next().unwrap().0 * iter.next().unwrap().0 * iter.next().unwrap().0
@@ -39,7 +39,7 @@ fn part1(input: &[u64]) -> u64 {
 #[aoc(day1, part2)]
 fn part2(input: &[u64]) -> u64 {
     let mut res = order(input);
-    res.sort_by(|a, b| a.1.cmp(&b.1));
+    res.sort_by_key(|a| a.1);
     // println!("{res:?}");
     let mut iter = res.iter();
     iter.next().unwrap().0 * iter.next().unwrap().0 * iter.next().unwrap().0
