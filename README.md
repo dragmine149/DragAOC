@@ -8,13 +8,16 @@ All files related to advent of code projects.
 ## Scores
 <!-- AOC TILES BEGIN -->
 <h1 align="center">
-  Advent of Code - 191/552 ⭐
+  Advent of Code - 195/554 ⭐
 </h1>
 <h1 align="center">
-  2026 - 2 ⭐ - Rust
+  2026 - 4 ⭐ - Rust
 </h1>
-<a href="aoc-2026/src/day1.rs">
+<a href="aoc-2026/src/day01.rs">
   <img src=".aoc_tiles/tiles/2026/01.gif" width="203px">
+</a>
+<a href="aoc-2026/src/day02.rs">
+  <img src=".aoc_tiles/tiles/2026/02.gif" width="203px">
 </a>
 <h1 align="center">
   2025 - 22 ⭐ - Rust
@@ -282,6 +285,12 @@ All files related to advent of code projects.
 </a>
 <a href="2019/TuringComplete/Day4/Day4Part1/Day4Part1.v">
   <img src=".aoc_tiles/tiles/2019/04.gif" width="161px">
+</a>
+<h1 align="center">
+  2018 - 2 ⭐ - Rust
+</h1>
+<a href="aoc-2018/src/day1.rs">
+  <img src=".aoc_tiles/tiles/2018/01.gif" width="161px">
 </a>
 <h1 align="center">
   2015 - 37 ⭐ - Rust
