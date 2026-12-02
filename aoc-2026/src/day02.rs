@@ -36,7 +36,7 @@ fn part1(input: &[u8]) -> usize {
         total_move += diff as usize;
 
         pos = *instruction;
-        println!("{total_move} {pos}");
+        // println!("{total_move} {pos}");
     }
 
     total_move
@@ -45,7 +45,7 @@ fn part1(input: &[u8]) -> usize {
 #[aoc(day2, part2)]
 fn part2(input: &[u8]) -> usize {
     let mut work = input.to_vec();
-    let mut path = vec![];
+    // let mut path = vec![];
     let mut total = 0;
     let mut pos = 1_u8;
     while !work.is_empty() {
@@ -53,7 +53,7 @@ fn part2(input: &[u8]) -> usize {
             Some(next) => {
                 total += 6;
                 work.remove(next);
-                path.push(pos);
+                // path.push(pos);
             }
             None => {
                 for i in (1..=6).rev() {
@@ -61,7 +61,7 @@ fn part2(input: &[u8]) -> usize {
                         work.remove(next);
                         total += calc_diff(&i, &pos) as usize;
                         pos = i;
-                        path.push(i);
+                        // path.push(i);
                         break;
                     }
                 }
@@ -82,7 +82,7 @@ fn part2(input: &[u8]) -> usize {
         }
     }
 
-    println!("{path:?}");
+    // println!("{path:?}");
     total
 }
 
