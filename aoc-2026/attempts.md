@@ -6,3 +6,8 @@
 
 ### Part 2
 - 40129375: Correct
+
+## Day 2
+### Part 1
+- 4181: Too High
+- 3559: Correct
