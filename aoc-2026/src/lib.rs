@@ -1,4 +1,5 @@
-mod day1;
+mod day01;
+mod day02;
 
 extern crate aoc_runner;
 #[macro_use]
