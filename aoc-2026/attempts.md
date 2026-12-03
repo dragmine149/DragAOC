@@ -14,3 +14,7 @@
 
 ### Part 2
 - 5833: Correct
+
+## Day 3
+### Part 1
+- 402: Correct
