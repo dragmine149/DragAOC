@@ -17,9 +17,9 @@ fn part1(input: &[i32]) -> i32 {
 fn part2(input: &[i32]) -> i32 {
     let mut seen = vec![];
     let mut sum = 0;
-    let mut iters = 0;
+    // let mut iters = 0;
     loop {
-        iters += 1;
+        // iters += 1;
         for freq in input {
             sum += freq;
             if seen.contains(&sum) {
