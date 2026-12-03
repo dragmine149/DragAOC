@@ -20,10 +20,40 @@ fn part1(input: &[Vec<char>]) -> usize {
     checksum.0 * checksum.1
 }
 
-// #[aoc(day2, part2)]
-// fn part2(input: &[Vec<char>]) -> String {
-//     todo!()
-// }
+#[aoc(day2, part2)]
+fn part2(input: &[Vec<char>]) -> String {
+    let mut res = String::new();
+    input.iter().for_each(|line| {
+        input.iter().for_each(|line2| {
+            if line == line2 {
+                return;
+            }
+
+            let mut count = 0;
+            for (idx, c) in line.iter().enumerate() {
+                if c != line2.get(idx).unwrap() {
+                    if count != 0 {
+                        return;
+                    }
+                    count = idx;
+                }
+            }
+            println!("{line:?} - {line2:?}");
+            let mut lclone = line.clone();
+            lclone.remove(count);
+            res = lclone.iter().collect();
+
+            if !res.is_empty() {
+                return;
+            }
+        });
+        if !res.is_empty() {
+            return;
+        }
+    });
+
+    res
+}
 
 #[cfg(test)]
 mod tests {
@@ -45,8 +75,20 @@ ababab"
         );
     }
 
-    // #[test]
-    // fn part2_example() {
-    //     assert_eq!(part2(&parse("<EXAMPLE>")), "<RESULT>");
-    // }
+    #[test]
+    fn part2_example() {
+        assert_eq!(
+            part2(&parse(
+                "abcde
+fghij
+klmno
+pqrst
+fguij
+axcye
+wvxyz
+"
+            )),
+            "fgij"
+        );
+    }
 }
