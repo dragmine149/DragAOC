@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use aoc_runner_derive::{aoc, aoc_generator};
 use itertools::Itertools;
 
@@ -107,17 +105,14 @@ fn part2(input: &[Vec<Cell>]) -> usize {
                         continue;
                     }
 
-                    let c = (
-                        (xdist as isize - delta_y as isize),
-                        (ydist as isize + delta_x as isize),
-                    );
+                    let c = ((xdist as isize - delta_y), (ydist as isize + delta_x));
                     // println!("c2");
                     if check_cell(input, &c.0, &c.1) {
                         continue;
                     }
                     let d = (
-                        (xdist as isize + delta_x as isize - delta_y as isize),
-                        (ydist as isize + delta_x as isize + delta_y as isize),
+                        (xdist as isize + delta_x - delta_y),
+                        (ydist as isize + delta_x + delta_y),
                     );
                     // println!("c3");
                     if check_cell(input, &d.0, &d.1) {
@@ -127,10 +122,10 @@ fn part2(input: &[Vec<Cell>]) -> usize {
                         continue;
                     }
 
-                    println!(
-                        "{:?} {:?} {:?} {:?} (dx: {}, dy: {})",
-                        a, b, c, d, delta_x, delta_y
-                    );
+                    // println!(
+                    //     "{:?} {:?} {:?} {:?} (dx: {}, dy: {})",
+                    //     a, b, c, d, delta_x, delta_y
+                    // );
                     total += 1;
                 }
             }
