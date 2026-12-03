@@ -8,16 +8,19 @@ All files related to advent of code projects.
 ## Scores
 <!-- AOC TILES BEGIN -->
 <h1 align="center">
-  Advent of Code - 195/554 ⭐
+  Advent of Code - 197/556 ⭐
 </h1>
 <h1 align="center">
-  2026 - 4 ⭐ - Rust
+  2026 - 6 ⭐ - Rust
 </h1>
 <a href="aoc-2026/src/day01.rs">
   <img src=".aoc_tiles/tiles/2026/01.gif" width="203px">
 </a>
 <a href="aoc-2026/src/day02.rs">
   <img src=".aoc_tiles/tiles/2026/02.gif" width="203px">
+</a>
+<a href="aoc-2026/src/day03.rs">
+  <img src=".aoc_tiles/tiles/2026/03.gif" width="203px">
 </a>
 <h1 align="center">
   2025 - 22 ⭐ - Rust
