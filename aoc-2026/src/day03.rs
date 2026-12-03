@@ -68,20 +68,17 @@ fn part1(input: &[Vec<Cell>]) -> usize {
 
     total
 }
-
-// SAFETY: dist will never be outside of len.
-unsafe fn check_cell(input: &[Vec<Cell>], x: &usize, y: &usize) -> bool {
-    unsafe { *input.get(*y).unwrap_unchecked().get(*x).unwrap_unchecked() == Cell::Ground }
-}
-
-fn dist(x1: f64, y1: f64, x2: f64, y2: f64) -> f64 {
-    ((x1 - x2).powi(2) + (y1 - y2).powi(2)).sqrt()
-}
-
-fn contains(history: &[[(usize, usize); 4]], check: [(usize, usize); 4]) -> bool {
-    history
-        .iter()
-        .any(|entry| entry.iter().all(|v| check.contains(v)))
+fn check_cell(input: &[Vec<Cell>], x: &isize, y: &isize) -> bool {
+    if *x < 0 || *y < 0 {
+        return true;
+    }
+    match input.get(*y as usize) {
+        Some(v) => match v.get(*x as usize) {
+            Some(v) => *v == Cell::Ground,
+            _ => true,
+        },
+        _ => true,
+    }
 }
 
 #[aoc(day3, part2)]
@@ -89,74 +86,58 @@ fn part2(input: &[Vec<Cell>]) -> usize {
     // println!("{:?}x{:?}", input.len(), input.first().unwrap().len());
     let len = input.len();
 
-    let mut history = Vec::new();
-
     let mut total = 0;
     for ydist in 0..len {
         for xdist in 0..len {
-            if unsafe { check_cell(input, &xdist, &ydist) } {
+            let a = (xdist as isize, ydist as isize);
+            if check_cell(input, &a.0, &a.1) {
                 continue;
             }
 
-            // a rotated square will never be on the same line.
-            for ydist2 in ydist..len {
-                // however coords can be before xdist
-                for xdist2 in 0..len {
-                    if unsafe { check_cell(input, &xdist2, &ydist2) } {
+            for ydist2 in (ydist + 1)..len {
+                for xdist2 in 1..len {
+                    let b = (xdist2 as isize, ydist2 as isize);
+                    if check_cell(input, &b.0, &b.1) {
                         continue;
                     }
 
-                    let line = dist(xdist as f64, ydist as f64, xdist2 as f64, ydist2 as f64);
-
-                    //
-                    let mut first_line = (0, 0);
-                    let mut second_line = (0, 0);
-                    println!("---");
-                    // now that we have our line... Redo the search
-                    for ydist3 in ydist..len {
-                        for xdist3 in 0..len {
-                            if ydist3 == ydist2 && xdist3 == xdist2
-                                || unsafe { check_cell(input, &xdist3, &ydist3) }
-                            {
-                                continue;
-                            }
-
-                            // however this time. Check the line lengths.
-                            let p3line: f64 =
-                                dist(xdist as f64, ydist as f64, xdist3 as f64, ydist3 as f64);
-                            if p3line == line {
-                                println!("{xdist3}, {ydist3}");
-                                first_line = (xdist3, ydist3);
-                            }
-
-                            // this does p2 to p4 but in loop p3.
-                            let p4line =
-                                dist(xdist2 as f64, ydist2 as f64, xdist3 as f64, ydist3 as f64);
-                            if p4line == line {
-                                println!("{xdist3}, {ydist3}");
-                                second_line = (xdist3, ydist3);
-                            }
-                        }
+                    let delta_x = xdist2 as isize - xdist as isize;
+                    let delta_y = ydist2 as isize - ydist as isize;
+                    if delta_x < 0 || delta_y < 0 {
+                        continue;
                     }
 
-                    let check = [(xdist, ydist), (xdist2, ydist2), first_line, second_line];
-                    if first_line.0 != 0
-                        && first_line.1 != 0
-                        && second_line.0 != 0
-                        && second_line.1 != 0
-                        && !contains(&history, check)
-                    {
-                        history.push(check);
-                        println!("match");
-                        total += 1;
+                    let c = (
+                        (xdist as isize - delta_y as isize),
+                        (ydist as isize + delta_x as isize),
+                    );
+                    // println!("c2");
+                    if check_cell(input, &c.0, &c.1) {
+                        continue;
                     }
+                    let d = (
+                        (xdist as isize + delta_x as isize - delta_y as isize),
+                        (ydist as isize + delta_x as isize + delta_y as isize),
+                    );
+                    // println!("c3");
+                    if check_cell(input, &d.0, &d.1) {
+                        continue;
+                    }
+                    if a == b || a == c || a == d || b == c || b == d || c == d {
+                        continue;
+                    }
+
+                    println!(
+                        "{:?} {:?} {:?} {:?} (dx: {}, dy: {})",
+                        a, b, c, d, delta_x, delta_y
+                    );
+                    total += 1;
                 }
             }
         }
     }
 
-    println!("{history:?}");
-    total + part1(input)
+    total
 }
 
 #[cfg(test)]

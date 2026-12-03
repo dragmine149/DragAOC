@@ -18,3 +18,6 @@
 ## Day 3
 ### Part 1
 - 402: Correct
+
+### Part 2
+- 1929: Correct
