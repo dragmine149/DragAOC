@@ -67,10 +67,84 @@ fn part1(input: &[Vec<Cell>]) -> usize {
     total
 }
 
-// #[aoc(day3, part2)]
-// fn part2(input: &str) -> String {
-//     todo!()
-// }
+// SAFETY: dist will never be outside of len.
+unsafe fn check_cell(input: &[Vec<Cell>], x: &usize, y: &usize) -> bool {
+    unsafe { *input.get(*y).unwrap_unchecked().get(*x).unwrap_unchecked() == Cell::Ground }
+}
+
+fn dist(x1: f64, y1: f64, x2: f64, y2: f64) -> f64 {
+    ((x1 - x2).powi(2) + (y1 - y2).powi(2)).sqrt()
+}
+
+#[aoc(day3, part2)]
+fn part2(input: &[Vec<Cell>]) -> usize {
+    // println!("{:?}x{:?}", input.len(), input.first().unwrap().len());
+    let len = input.len();
+
+    let mut total = 0;
+    for ydist in 0..len {
+        for xdist in 0..len {
+            if unsafe { check_cell(input, &xdist, &ydist) } {
+                continue;
+            }
+
+            for ydist2 in ydist..len {
+                for xdist2 in 0..len {
+                    if unsafe { check_cell(input, &xdist2, &ydist2) } {
+                        continue;
+                    }
+
+                    if ydist == ydist2 && xdist == xdist2 {
+                        continue;
+                    }
+
+                    println!("----");
+                    println!("[{} {}] to [{} {}]", xdist, ydist, xdist2, ydist2);
+                    let line_dist = dist(xdist as f64, ydist as f64, xdist2 as f64, ydist2 as f64);
+                    for ydist3 in ydist2..len {
+                        for xdist3 in 0..len {
+                            if unsafe { check_cell(input, &xdist3, &ydist3) } {
+                                continue;
+                            }
+                            if ydist3 == ydist && xdist3 == xdist {
+                                continue;
+                            }
+                            let cell_dist =
+                                dist(xdist as f64, ydist as f64, xdist3 as f64, ydist3 as f64);
+                            if cell_dist != line_dist {
+                                continue;
+                            }
+                            println!("[{}, {}]", xdist3, ydist3);
+                            for ydist4 in ydist3..len {
+                                for xdist4 in 0..len {
+                                    if unsafe { check_cell(input, &xdist4, &ydist4) } {
+                                        continue;
+                                    }
+                                    if ydist4 == ydist2 && xdist2 == xdist4 {
+                                        continue;
+                                    }
+                                    let cell_dist2 = dist(
+                                        xdist as f64,
+                                        ydist as f64,
+                                        xdist3 as f64,
+                                        ydist3 as f64,
+                                    );
+                                    if cell_dist2 != line_dist {
+                                        continue;
+                                    }
+                                    println!("found! [{}, {}]", xdist4, ydist4);
+                                    total += 1;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    total
+}
 
 #[cfg(test)]
 mod tests {
@@ -188,8 +262,93 @@ mod tests {
         assert_eq!(part1(&parse(EXAMPLE_10)), 30);
     }
 
-    // #[test]
-    // fn part2_example() {
-    //     assert_eq!(part2(&parse("<EXAMPLE>")), "<RESULT>");
-    // }
+    const EXAMPLE_11: &'static str = ".#...
+....#
+.....
+#....
+...#.
+";
+
+    const EXAMPLE_12: &'static str = "..#..
+.....
+#...#
+.....
+..#..
+";
+
+    const EXAMPLE_13: &'static str = "....#..
+.......
+#......
+.......
+......#
+.......
+..#....
+";
+
+    const EXAMPLE_14: &'static str = "#..#..#
+.......
+.......
+#..#..#
+.......
+.......
+#..#..#
+";
+
+    const EXAMPLE_15: &'static str = "..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#..
+";
+
+    const EXAMPLE_16: &'static str = "#.###
+.##.#
+##.##
+.#.#.
+.##.#
+";
+
+    const EXAMPLE_17: &'static str = "#######
+#######
+#######
+#######
+#######
+#######
+#######
+";
+
+    #[test]
+    fn part2_example1() {
+        assert_eq!(part2(&parse(EXAMPLE_1)), 1);
+    }
+    #[test]
+    fn part2_example2() {
+        assert_eq!(part2(&parse(EXAMPLE_11)), 1);
+    }
+    #[test]
+    fn part2_example3() {
+        assert_eq!(part2(&parse(EXAMPLE_12)), 1);
+    }
+    #[test]
+    fn part2_example4() {
+        assert_eq!(part2(&parse(EXAMPLE_13)), 1);
+    }
+    #[test]
+    fn part2_example5() {
+        assert_eq!(part2(&parse(EXAMPLE_14)), 6);
+    }
+    #[test]
+    fn part2_example6() {
+        assert_eq!(part2(&parse(EXAMPLE_15)), 6);
+    }
+    #[test]
+    fn part2_example7() {
+        assert_eq!(part2(&parse(EXAMPLE_16)), 5);
+    }
+    #[test]
+    fn part2_example8() {
+        assert_eq!(part2(&parse(EXAMPLE_17)), 196);
+    }
 }
