@@ -65,7 +65,7 @@ fn parse(input: &str) -> Vec<String> {
 }
 
 fn test_string(new_string: &String, test_string: &String) -> bool {
-    println!("{new_string} - {test_string}");
+    // println!("{new_string} - {test_string}");
     if new_string.len() != test_string.len() {
         panic!(
             "Invalid lengths! {} != {}",
@@ -115,16 +115,10 @@ fn process_questions(sub: &str, barcode: &String) -> bool {
         .map(|c| c.0)
         .collect_vec();
 
-    println!("{questions:?}");
+    // println!("{questions:?}");
 
     let len = questions.len() - 1;
     loop {
-        process(&mut questions, len);
-        println!("{questions:?}");
-        if questions.iter().all(|q| matches!(q, BarcodeBar::Red)) {
-            break;
-        }
-
         let mut new_sub = sub.to_string();
         for (qidx, qpos) in question_idx.iter().enumerate() {
             new_sub.replace_range(qpos..&(qpos + 1), &questions.get(qidx).unwrap().to_string());
@@ -133,7 +127,14 @@ fn process_questions(sub: &str, barcode: &String) -> bool {
         new_test.truncate(barcode.len());
 
         if test_string(&new_test, barcode) {
+            println!("{new_test}, {barcode}");
             return true;
+        }
+
+        process(&mut questions, len);
+        // println!("{questions:?}");
+        if questions.iter().all(|q| matches!(q, BarcodeBar::Red)) {
+            break;
         }
     }
     false
@@ -146,8 +147,8 @@ fn part1(input: &[String]) -> usize {
         .iter()
         .map(|barcode| {
             for len in 1..=barcode.len() {
-                println!("------");
-                println!("len: {len}");
+                // println!("------");
+                // println!("len: {len}");
                 let sub = &barcode[0..len];
                 if process_questions(sub, barcode) {
                     return len;
@@ -204,6 +205,10 @@ o??v???y
     #[test]
     fn part1_mini_example4() {
         assert_eq!(part1(&parse("????gr")), 2);
+    }
+    #[test]
+    fn part1_mini_example5() {
+        assert_eq!(part1(&parse("??")), 1);
     }
 
     // #[test]

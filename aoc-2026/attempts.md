@@ -26,3 +26,4 @@
 ### Part 1
 - 6163: Too Low
 - 8369: Too High
+- 8124: Correct
