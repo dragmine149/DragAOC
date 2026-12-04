@@ -38,12 +38,7 @@ impl From<char> for BarcodeBar {
 fn parse(input: &str) -> Vec<Vec<BarcodeBar>> {
     input
         .lines()
-        .map(|line| {
-            line.trim()
-                .chars()
-                .map(|c| BarcodeBar::from(c))
-                .collect_vec()
-        })
+        .map(|line| line.trim().chars().map(BarcodeBar::from).collect_vec())
         .collect_vec()
 }
 
@@ -98,7 +93,7 @@ fn part1(input: &[Vec<BarcodeBar>]) -> usize {
 
 #[aoc(day4, part2)]
 fn part2(input: &[Vec<BarcodeBar>]) -> usize {
-    fast_process(&input.iter().map(|b| b.to_owned()).flatten().collect_vec())
+    fast_process(&input.iter().flat_map(|b| b.to_owned()).collect_vec())
 }
 
 #[cfg(test)]
