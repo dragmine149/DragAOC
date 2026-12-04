@@ -21,3 +21,7 @@
 
 ### Part 2
 - 1929: Correct
+
+## Day 4
+### Part 1
+- 6163: Too Low
