@@ -127,7 +127,7 @@ fn process_questions(sub: &str, barcode: &String) -> bool {
         new_test.truncate(barcode.len());
 
         if test_string(&new_test, barcode) {
-            println!("{new_test}, {barcode}");
+            // println!("{new_test}, {barcode}");
             return true;
         }
 
@@ -141,35 +141,34 @@ fn process_questions(sub: &str, barcode: &String) -> bool {
     // panic!("invalid solution");
 }
 
-#[aoc(day4, part1)]
-fn part1(input: &[String]) -> usize {
-    input
-        .iter()
-        .map(|barcode| {
-            for len in 1..=barcode.len() {
-                // println!("------");
-                // println!("len: {len}");
-                let sub = &barcode[0..len];
-                if process_questions(sub, barcode) {
-                    return len;
-                }
+fn process_barcode(barcode: &String) -> usize {
+    for len in 1..=barcode.len() {
+        // println!("------");
+        // println!("len: {len}");
+        let sub = &barcode[0..len];
+        if process_questions(sub, barcode) {
+            return len;
+        }
 
-                let mut test = sub.repeat(barcode.len());
-                test.truncate(barcode.len());
-                if test_string(&test, barcode) {
-                    return len;
-                }
-            }
-            0
-            // panic!("Should have found a solution! Issue: {barcode}");
-        })
-        .sum()
+        let mut test = sub.repeat(barcode.len());
+        test.truncate(barcode.len());
+        if test_string(&test, barcode) {
+            return len;
+        }
+    }
+    0
+    // panic!("Should have found a solution! Issue: {barcode}");
 }
 
-// #[aoc(day4, part2)]
-// fn part2(input: &[Vec<BarcodeBar>]) -> String {
-//     todo!()
-// }
+#[aoc(day4, part1)]
+fn part1(input: &[String]) -> usize {
+    input.iter().map(|barcode| process_barcode(barcode)).sum()
+}
+
+#[aoc(day4, part2)]
+fn part2(input: &[String]) -> usize {
+    process_barcode(&input.join(""))
+}
 
 #[cfg(test)]
 mod tests {
