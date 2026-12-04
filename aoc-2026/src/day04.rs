@@ -160,14 +160,58 @@ fn process_barcode(barcode: &String) -> usize {
     // panic!("Should have found a solution! Issue: {barcode}");
 }
 
+fn process_sub(sub: &str, barcode: &String, len: usize) -> bool {
+    let mut sub = sub.to_string();
+    // println!("{}", len);
+    for group in &barcode.chars().chunks(len) {
+        for (idx, c) in group.enumerate() {
+            if c == '?' {
+                continue;
+            }
+
+            let mut sc = sub.chars().nth(idx).unwrap();
+            // println!("{sc} {c}");
+            if sc == '?' && c == '?' {
+                continue;
+            }
+
+            if sc == '?' && c != '?' {
+                // shouldn't need to worry about rechecking the past as the would all be invalid anyway
+                sub.replace_range(idx..(idx + 1), &c.to_string());
+                sc = sub.chars().nth(idx).unwrap();
+                // println!("{sc} {c} (r)");
+            }
+
+            if sc == c {
+                continue;
+            }
+            // println!("{sub} - {barcode}");
+            return false;
+        }
+    }
+    // println!("{sub} - {barcode}");
+    true
+}
+
+fn fast_process(barcode: &String) -> usize {
+    for pattern_len in 1..barcode.len() {
+        // println!("{pattern_len}");
+        if process_sub(&barcode[0..pattern_len], barcode, pattern_len) {
+            return pattern_len;
+        }
+    }
+
+    barcode.len()
+}
+
 #[aoc(day4, part1)]
 fn part1(input: &[String]) -> usize {
-    input.iter().map(|barcode| process_barcode(barcode)).sum()
+    input.iter().map(|barcode| fast_process(barcode)).sum()
 }
 
 #[aoc(day4, part2)]
 fn part2(input: &[String]) -> usize {
-    process_barcode(&input.join(""))
+    fast_process(&input.join(""))
 }
 
 #[cfg(test)]
