@@ -1,14 +1,39 @@
 use aoc_runner_derive::{aoc, aoc_generator};
+use enum_cycling::EnumCycle;
+use enum_cycling_derive::EnumCycle;
 use itertools::Itertools;
+use strum_macros::{Display, EnumIter};
 
+#[derive(Debug, EnumIter, Display, EnumCycle, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum BarcodeBar {
+    #[strum(to_string = "r")]
     Red,
+    #[strum(to_string = "o")]
     Orange,
+    #[strum(to_string = "y")]
     Yellow,
+    #[strum(to_string = "g")]
     Green,
+    #[strum(to_string = "b")]
     Blue,
+    #[strum(to_string = "v")]
     Violet,
+    #[strum(to_string = "?")]
     Unknown,
+}
+impl From<char> for BarcodeBar {
+    fn from(value: char) -> Self {
+        match value {
+            'r' => BarcodeBar::Red,
+            'o' => BarcodeBar::Orange,
+            'y' => BarcodeBar::Yellow,
+            'g' => BarcodeBar::Green,
+            'b' => BarcodeBar::Blue,
+            'v' => BarcodeBar::Violet,
+            '?' => BarcodeBar::Unknown,
+            _ => panic!("Invalid bar colour"),
+        }
+    }
 }
 
 const COLOURS: [char; 6] = ['r', 'o', 'y', 'g', 'b', 'v'];
@@ -50,10 +75,12 @@ fn test_string(new_string: &String, test_string: &String) -> bool {
     }
 
     for (idx, char) in test_string.chars().enumerate() {
+        let new_char = new_string.chars().nth(idx).unwrap();
+        // println!("{char}, {new_char}");
         if char == '?' {
             continue;
         }
-        if char == new_string.chars().nth(idx).unwrap() {
+        if char == new_char {
             continue;
         }
         return false;
@@ -61,57 +88,56 @@ fn test_string(new_string: &String, test_string: &String) -> bool {
     true
 }
 
-fn questions(sub: &str, len: usize, barcode: &String) -> Option<usize> {
-    let mut new_sub = sub.to_string();
-    let questions = sub
+fn process(questions: &mut Vec<BarcodeBar>, pos: usize) {
+    let q = questions.get_mut(pos).unwrap();
+    *q = q.down();
+    if matches!(*q, BarcodeBar::Unknown) {
+        *q = q.down();
+        if pos > 0 {
+            process(questions, pos - 1);
+        }
+    }
+}
+
+fn process_questions(sub: &str, barcode: &String) -> bool {
+    let mut questions = sub
+        .chars()
+        .filter(|c| *c == '?')
+        .map(|_| BarcodeBar::Red)
+        .collect_vec();
+    if questions.is_empty() {
+        return false;
+    }
+    let question_idx = sub
         .chars()
         .enumerate()
         .filter(|c| c.1 == '?')
         .map(|c| c.0)
         .collect_vec();
 
-    if questions.len() == 0 {
-        return None;
-    }
-    "".chars().next().unwrap()
+    println!("{questions:?}");
 
-    for colour in COLOURS {
-        for idx in &questions {
-            new_sub.replace_range(idx..&(idx + 1), &colour.to_string());
-            for idx2 in &questions {
-                if idx2 == idx {
-                    continue;
-                }
-                for colour in COLOURS {
-                    new_sub.replace_range(idx2..&(idx2 + 1), &colour.to_string());
-                    println!("{new_sub}")
-                }
-            }
+    let len = questions.len() - 1;
+    loop {
+        process(&mut questions, len);
+        println!("{questions:?}");
+        if questions.iter().all(|q| matches!(q, BarcodeBar::Red)) {
+            break;
+        }
+
+        let mut new_sub = sub.to_string();
+        for (qidx, qpos) in question_idx.iter().enumerate() {
+            new_sub.replace_range(qpos..&(qpos + 1), &questions.get(qidx).unwrap().to_string());
+        }
+        let mut new_test = new_sub.repeat(barcode.len());
+        new_test.truncate(barcode.len());
+
+        if test_string(&new_test, barcode) {
+            return true;
         }
     }
-    println!("---");
-
-    for idx in &questions {
-        for colour in COLOURS {
-            new_sub.replace_range(idx..&(idx + 1), &colour.to_string());
-            println!("{new_sub}")
-        }
-    }
-    // panic!("e");
-
-    for (qidx, _) in sub.chars().enumerate().filter(|c| c.1 == '?') {
-        for colour in COLOURS {
-            new_sub.replace_range(qidx..(qidx + 1), &colour.to_string());
-            let mut test = new_sub.repeat(len);
-            println!("colour test: {new_sub} - {test}");
-            test.truncate(len);
-            if test_string(&test, barcode) {
-                return Some(new_sub.len());
-            }
-        }
-    }
-
-    None
+    false
+    // panic!("invalid solution");
 }
 
 #[aoc(day4, part1)]
@@ -119,12 +145,12 @@ fn part1(input: &[String]) -> usize {
     input
         .iter()
         .map(|barcode| {
-            for len in 1..barcode.len() {
+            for len in 1..=barcode.len() {
                 println!("------");
                 println!("len: {len}");
                 let sub = &barcode[0..len];
-                if let Some(answer) = questions(sub, barcode.len(), barcode) {
-                    return answer;
+                if process_questions(sub, barcode) {
+                    return len;
                 }
 
                 let mut test = sub.repeat(barcode.len());
@@ -133,7 +159,8 @@ fn part1(input: &[String]) -> usize {
                     return len;
                 }
             }
-            panic!("Should have found a solution! Issue: {barcode}");
+            0
+            // panic!("Should have found a solution! Issue: {barcode}");
         })
         .sum()
 }
