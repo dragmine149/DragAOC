@@ -35,54 +35,41 @@ impl From<char> for BarcodeBar {
     }
 }
 #[aoc_generator(day4)]
-fn parse(input: &str) -> Vec<String> {
+fn parse(input: &str) -> Vec<Vec<BarcodeBar>> {
     input
         .lines()
-        .map(|line| line.trim().to_string())
+        .map(|line| {
+            line.trim()
+                .chars()
+                .map(|c| BarcodeBar::from(c))
+                .collect_vec()
+        })
         .collect_vec()
-    // input
-    //     .lines()
-    //     .map(|line| {
-    //         // line.trim()
-    //         //     .chars()
-    //         //     .map(|c| match c {
-    //         //         'r' => BarcodeBar::Red,
-    //         //         'o' => BarcodeBar::Orange,
-    //         //         'y' => BarcodeBar::Yellow,
-    //         //         'g' => BarcodeBar::Green,
-    //         //         'b' => BarcodeBar::Blue,
-    //         //         'v' => BarcodeBar::Violet,
-    //         //         '?' => BarcodeBar::Unknown,
-    //         //         _ => panic!("Invalid bar colour"),
-    //         //     })
-    //         //     .collect_vec()
-    //     })
-    //     .collect_vec()
 }
 
-fn process_sub(sub: &str, barcode: &str, len: usize) -> bool {
-    let mut sub = sub.to_string();
+fn process_sub(sub: &[BarcodeBar], barcode: &[BarcodeBar], len: usize) -> bool {
+    let mut sub = sub.to_owned();
     // println!("{}", len);
-    for group in &barcode.chars().chunks(len) {
-        for (idx, c) in group.enumerate() {
-            if c == '?' {
+    for group in barcode.chunks(len) {
+        for (idx, c) in group.iter().enumerate() {
+            if matches!(c, BarcodeBar::Unknown) {
                 continue;
             }
 
-            let mut sc = sub.chars().nth(idx).unwrap();
+            let mut sc = sub[idx];
             // println!("{sc} {c}");
-            if sc == '?' && c == '?' {
+            if matches!(sc, BarcodeBar::Unknown) && matches!(c, BarcodeBar::Unknown) {
                 continue;
             }
 
-            if sc == '?' && c != '?' {
+            if matches!(sc, BarcodeBar::Unknown) && !matches!(c, BarcodeBar::Unknown) {
                 // shouldn't need to worry about rechecking the past as the would all be invalid anyway
-                sub.replace_range(idx..(idx + 1), &c.to_string());
-                sc = sub.chars().nth(idx).unwrap();
+                sub[idx] = *c;
+                sc = *c;
                 // println!("{sc} {c} (r)");
             }
 
-            if sc == c {
+            if sc == *c {
                 continue;
             }
             // println!("{sub} - {barcode}");
@@ -93,7 +80,7 @@ fn process_sub(sub: &str, barcode: &str, len: usize) -> bool {
     true
 }
 
-fn fast_process(barcode: &str) -> usize {
+fn fast_process(barcode: &[BarcodeBar]) -> usize {
     for pattern_len in 1..barcode.len() {
         // println!("{pattern_len}");
         if process_sub(&barcode[0..pattern_len], barcode, pattern_len) {
@@ -105,13 +92,13 @@ fn fast_process(barcode: &str) -> usize {
 }
 
 #[aoc(day4, part1)]
-fn part1(input: &[String]) -> usize {
+fn part1(input: &[Vec<BarcodeBar>]) -> usize {
     input.iter().map(|barcode| fast_process(barcode)).sum()
 }
 
 #[aoc(day4, part2)]
-fn part2(input: &[String]) -> usize {
-    fast_process(&input.join(""))
+fn part2(input: &[Vec<BarcodeBar>]) -> usize {
+    fast_process(&input.iter().map(|b| b.to_owned()).flatten().collect_vec())
 }
 
 #[cfg(test)]
