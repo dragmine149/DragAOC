@@ -24,11 +24,7 @@ fn apply_operation(start: usize, op: &Operation) -> usize {
             .parse()
             .unwrap(),
         Operation::Octal => format!("{start:o}").parse().unwrap(),
-        Operation::Backspace => {
-            let mut new = start.to_string();
-            new.pop();
-            new.parse().unwrap_or_default()
-        }
+        Operation::Backspace => start / 10,
     }
 }
 
@@ -76,7 +72,7 @@ fn parse(input: &str) -> Vec<Operation> {
 
 #[aoc(day5, part1)]
 fn part1(input: &[Operation]) -> usize {
-    println!("{input:?}");
+    // println!("{input:?}");
     let mut possible = HashSet::new();
     input.iter().for_each(|operation| {
         input.iter().for_each(|operation2| {
@@ -109,7 +105,7 @@ fn part2(input: &[Operation]) -> usize {
     let mut possible = HashSet::new();
     recursive_operation(&mut possible, 0, input);
 
-    println!("{possible:?}");
+    // println!("{possible:?}");
     possible.iter().sum()
 }
 
