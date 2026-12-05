@@ -32,6 +32,11 @@ fn apply_operation(start: usize, op: &Operation) -> usize {
     }
 }
 
+fn safe_operation(start: usize, op: &Operation) -> usize {
+    let num = apply_operation(start, op);
+    if num >= 10_000 { start } else { num }
+}
+
 #[aoc_generator(day5)]
 fn parse(input: &str) -> Vec<Operation> {
     input
@@ -88,22 +93,39 @@ fn part1(input: &[Operation]) -> usize {
     possible.iter().sum()
 }
 
-// #[aoc(day5, part2)]
-// fn part2(input: &str) -> String {
-//     todo!()
-// }
+fn recursive_operation(possible: &mut HashSet<usize>, current: usize, input: &[Operation]) {
+    for op in input {
+        let next = safe_operation(current, op);
+        if possible.insert(next) {
+            recursive_operation(possible, next, input);
+        } else {
+            continue;
+        }
+    }
+}
+
+#[aoc(day5, part2)]
+fn part2(input: &[Operation]) -> usize {
+    let mut possible = HashSet::new();
+    recursive_operation(&mut possible, 0, input);
+
+    println!("{possible:?}");
+    possible.iter().sum()
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    const EXAMPLE_1: &'static str = "[9] [*9] [/2] [1->9] [oct] [bksp]";
+
     #[test]
     fn part1_example() {
-        assert_eq!(part1(&parse("[9] [*9] [/2] [1->9] [oct] [bksp]")), 4268);
+        assert_eq!(part1(&parse(EXAMPLE_1)), 4268);
     }
 
-    // #[test]
-    // fn part2_example() {
-    //     assert_eq!(part2(&parse("<EXAMPLE>")), "<RESULT>");
-    // }
+    #[test]
+    fn part2_example() {
+        assert_eq!(part2(&parse(EXAMPLE_1)), 35332647);
+    }
 }

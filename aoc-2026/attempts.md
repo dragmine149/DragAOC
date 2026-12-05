@@ -34,3 +34,6 @@
 ## Day 5
 ### Part 1
 - 24948: Correct
+
+### Part 2
+- 37933554: Correct
