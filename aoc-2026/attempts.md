@@ -30,3 +30,7 @@
 
 ### Part 2
 - 1574: Correct
+
+## Day 5
+### Part 1
+- 24948: Correct
